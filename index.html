@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Star Catcher</title>
+<style>
+/* ── Reset & Base ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:#060d1a;
+  color:#e8edf2;
+  display:flex;align-items:center;justify-content:center;
+  user-select:none;
+  -webkit-user-select:none;
+}
+
+/* ── Animated Starfield ── */
+.starfield{
+  position:fixed;inset:0;z-index:0;overflow:hidden;
+}
+.starfield .star{
+  position:absolute;
+  background:#fff;
+  border-radius:50%;
+  animation: twinkle var(--dur) ease-in-out infinite;
+  animation-delay:var(--delay);
+}
+@keyframes twinkle{
+  0%,100%{opacity:0.3}
+  50%{opacity:1}
+}
+
+/* ── Nebula glow ── */
+.nebula{
+  position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(0,140,255,.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(180,0,255,.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(0,255,200,.05) 0%, transparent 50%);
+}
+
+/* ── Main container ── */
+.app{
+  position:relative;z-index:1;
+  width:min(560px,94vw);
+  background:rgba(8,18,40,.85);
+  backdrop-filter:blur(16px);
+  border:1px solid rgba(100,180,255,.15);
+  border-radius:20px;
+  padding:40px 36px 36px;
+  box-shadow:0 0 60px rgba(0,140,255,.08),0 0 120px rgba(100,0,255,.04);
+  display:flex;flex-direction:column;align-items:center;
+  min-height:420px;
+}
+
+/* ── Screen title ── */
+.screen-title{
+  font-size:clamp(1.4rem,3vw,1.8rem);
+  font-weight:700;
+  text-align:center;
+  background:linear-gradient(135deg,#64b5f6,#42a5f5,#ab47bc);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:8px;
+}
+.screen-subtitle{
+  font-size:.85rem;color:#7e8ea5;
+  text-align:center;margin-bottom:24px;
+}
+
+/* ── Character Select ── */
+.char-grid{
+  display:flex;gap:20px;justify-content:center;
+  flex-wrap:wrap;margin-bottom:28px;
+}
+.char-card{
+  display:flex;flex-direction:column;align-items:center;
+  gap:10px;cursor:pointer;padding:16px 20px;
+  border-radius:16px;
+  border:2px solid transparent;
+  background:rgba(255,255,255,.03);
+  transition:all .25s;
+}
+.char-card:hover{border-color:rgba(100,180,255,.3);background:rgba(255,255,255,.06)}
+.char-card.selected{
+  border-color:#42a5f5;
+  background:rgba(66,165,245,.1);
+  box-shadow:0 0 24px rgba(66,165,245,.25);
+}
+.char-circle{
+  width:64px;height:64px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:28px;transition:transform .25s;
+}
+.char-card.selected .char-circle{transform:scale(1.08)}
+.char-name{font-weight:600;font-size:.95rem;color:#d0d9e6}
+.char-card.selected .char-name{color:#90caf9}
+.char-desc{font-size:.72rem;color:#6b7d95;text-align:center;max-width:100px}
+
+/* Character colors */
+.c-explorer .char-circle{background:linear-gradient(135deg,#42a5f5,#1e88e5);box-shadow:0 0 20px rgba(66,165,245,.4)}
+.c-scout   .char-circle{background:linear-gradient(135deg,#66bb6a,#43a047);box-shadow:0 0 20px rgba(102,187,106,.4)}
+.c-pilot   .char-circle{background:linear-gradient(135deg,#ef5350,#e53935);box-shadow:0 0 20px rgba(239,83,80,.4)}
+
+/* ── Buttons ── */
+.btn{
+  border:none;border-radius:12px;
+  font-size:.9rem;font-weight:600;cursor:pointer;
+  padding:12px 32px;
+  transition:all .2s;
+  font-family:inherit;
+  position:relative;overflow:hidden;
+}
+.btn-primary{
+  background:linear-gradient(135deg,#42a5f5,#5c6bc0);
+  color:#fff;
+  box-shadow:0 4px 20px rgba(66,165,245,.3);
+}
+.btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 28px rgba(66,165,245,.45)}
+.btn-primary:disabled{
+  opacity:.35;cursor:not-allowed;filter:grayscale(.5);
+}
+.btn-secondary{
+  background:rgba(255,255,255,.06);
+  color:#a0b8d4;
+  border:1px solid rgba(255,255,255,.1);
+}
+.btn-secondary:hover{background:rgba(255,255,255,.12);color:#d0d9e6}
+.btn-success{
+  background:linear-gradient(135deg,#66bb6a,#43a047);
+  color:#fff;
+  box-shadow:0 4px 20px rgba(102,187,106,.3);
+}
+.btn-success:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(102,187,106,.45)}
+.btn-danger{
+  background:rgba(239,83,80,.15);color:#ef5350;
+  border:1px solid rgba(239,83,80,.3);
+}
+.btn-danger:hover{background:rgba(239,83,80,.25)}
+
+/* ── Level Select ── */
+.level-grid{
+  display:flex;gap:20px;justify-content:center;
+  flex-wrap:wrap;margin-bottom:24px;
+}
+.level-card{
+  display:flex;flex-direction:column;align-items:center;
+  gap:8px;cursor:pointer;
+  padding:20px 28px;border-radius:16px;
+  border:2px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.02);
+  transition:all .25s;
+}
+.level-card:hover{border-color:rgba(255,200,50,.4);background:rgba(255,200,50,.04);transform:translateY(-4px)}
+.level-planet{
+  width:80px;height:80px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;font-weight:700;color:#fff;
+}
+.lvl1 .level-planet{background:radial-gradient(circle at 35% 35%,#ff9800,#e65100);box-shadow:0 0 30px rgba(255,152,0,.3)}
+.lvl2 .level-planet{background:radial-gradient(circle at 35% 35%,#7c4dff,#4527a0);box-shadow:0 0 30px rgba(124,77,255,.3)}
+.lvl3 .level-planet{background:radial-gradient(circle at 35% 35%,#00e5ff,#006064);box-shadow:0 0 30px rgba(0,229,255,.3)}
+.level-name{font-weight:600;color:#b0c8e0}
+.level-difficulty{font-size:.7rem;color:#6b7d95;padding:2px 10px;border-radius:20px;background:rgba(255,255,255,.04)}
+
+/* ── Gameplay ── */
+.game-hud{
+  width:100%;display:flex;justify-content:space-between;
+  align-items:center;margin-bottom:8px;
+}
+.score-display{font-weight:700;font-size:1.1rem;color:#90caf9}
+.timer-display{font-weight:700;font-size:1.1rem}
+.timer-ok{color:#90caf9}
+.timer-warn{color:#ff7043}
+.timer-danger{color:#ef5350;animation:pulse .5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+.progress-bar-wrap{
+  width:100%;height:6px;background:rgba(255,255,255,.06);
+  border-radius:3px;margin-bottom:16px;overflow:hidden;
+}
+.progress-bar-fill{
+  height:100%;border-radius:3px;
+  background:linear-gradient(90deg,#42a5f5,#66bb6a);
+  transition:width .3s;
+}
+
+.game-area{
+  width:100%;height:280px;
+  background:rgba(0,0,0,.35);
+  border-radius:16px;
+  border:1px solid rgba(255,255,255,.06);
+  position:relative;overflow:hidden;
+}
+.target{
+  position:absolute;
+  width:52px;height:52px;
+  border-radius:50%;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;
+  animation: targetAppear .3s ease-out;
+  transition:transform .1s;
+  z-index:2;
+}
+.target:hover{transform:scale(1.15)}
+.target:active{transform:scale(.9)}
+@keyframes targetAppear{
+  from{transform:scale(0);opacity:0}
+  to{transform:scale(1);opacity:1}
+}
+.target.fading{
+  animation:targetFade .5s ease-in forwards;
+}
+@keyframes targetFade{
+  from{opacity:1;transform:scale(1)}
+  to{opacity:0;transform:scale(.3)}
+}
+
+/* Glowing target variants */
+.t-blue{background:radial-gradient(circle,#64b5f6,#1976d2);box-shadow:0 0 24px rgba(100,180,246,.6)}
+.t-green{background:radial-gradient(circle,#81c784,#388e3c);box-shadow:0 0 24px rgba(129,199,132,.6)}
+.t-pink{background:radial-gradient(circle,#f48fb1,#c2185b);box-shadow:0 0 24px rgba(244,143,177,.6)}
+.t-gold{background:radial-gradient(circle,#ffd54f,#f57f17);box-shadow:0 0 24px rgba(255,213,79,.6)}
+
+/* Sparkle burst */
+.sparkle-burst{
+  position:absolute;pointer-events:none;z-index:10;
+}
+.sparkle{
+  position:absolute;
+  width:6px;height:6px;
+  border-radius:50%;
+  background:#fff;
+  animation:sparkleFly .6s ease-out forwards;
+}
+@keyframes sparkleFly{
+  0%{opacity:1;transform:translate(0,0) scale(1)}
+  100%{opacity:0;transform:translate(var(--sx),var(--sy)) scale(0)}
+}
+
+/* Scoring float */
+.score-pop{
+  position:absolute;pointer-events:none;z-index:10;
+  font-weight:800;font-size:1.1rem;
+  color:#ffd54f;
+  text-shadow:0 0 8px rgba(255,213,79,.6);
+  animation:scoreUp .8s ease-out forwards;
+}
+@keyframes scoreUp{
+  0%{opacity:1;transform:translateY(0) scale(1)}
+  100%{opacity:0;transform:translateY(-40px) scale(1.3)}
+}
+
+.game-controls{
+  margin-top:16px;display:flex;gap:12px;align-items:center;
+}
+
+/* ── Win / Lose ── */
+.result-screen{
+  text-align:center;
+}
+.result-icon{
+  font-size:72px;margin-bottom:12px;
+  animation:resultBounce .6s ease-out;
+}
+@keyframes resultBounce{
+  0%{transform:scale(0) rotate(-10deg)}
+  60%{transform:scale(1.15) rotate(3deg)}
+  100%{transform:scale(1) rotate(0)}
+}
+.result-title{
+  font-size:1.6rem;font-weight:700;margin-bottom:6px;
+}
+.win .result-title{color:#66bb6a}
+.lose .result-title{color:#ef5350}
+.result-score{
+  font-size:2.4rem;font-weight:800;
+  margin-bottom:6px;
+}
+.win .result-score{color:#ffd54f}
+.lose .result-score{color:#90a4ae}
+.result-detail{font-size:.85rem;color:#7e8ea5;margin-bottom:24px}
+.btn-group{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+
+/* ── Confetti for win ── */
+.confetti-container{
+  position:fixed;inset:0;pointer-events:none;z-index:100;
+}
+.confetti-piece{
+  position:absolute;
+  width:10px;height:10px;
+  border-radius:2px;
+  animation:confettiFall var(--fall-dur) linear forwards;
+  animation-delay:var(--fall-delay);
+  top:-10px;
+}
+@keyframes confettiFall{
+  0%{transform:translateY(0) rotate(0deg);opacity:1}
+  80%{opacity:1}
+  100%{transform:translateY(105vh) rotate(720deg);opacity:0}
+}
+
+/* ── Fade transitions ── */
+.screen{display:none;flex-direction:column;align-items:center;width:100%}
+.screen.active{display:flex;animation:fadeIn .3s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Character badge on gameplay ── */
+.char-badge{
+  font-size:.8rem;color:#7e8ea5;
+  display:flex;align-items:center;gap:6px;
+}
+.char-badge .mini-circle{
+  width:16px;height:16px;border-radius:50%;display:inline-block;
+}
+
+/* ── Responsive ── */
+@media(max-width:480px){
+  .app{padding:24px 16px 20px}
+  .char-grid{gap:10px}
+  .char-card{padding:12px 14px}
+  .char-circle{width:48px;height:48px;font-size:22px}
+  .level-grid{gap:12px}
+  .level-card{padding:14px 18px}
+  .level-planet{width:60px;height:60px;font-size:18px}
+  .game-area{height:220px}
+  .target{width:42px;height:42px;font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<!-- Starfield background -->
+<div class="starfield" id="starfield"></div>
+<div class="nebula"></div>
+
+<!-- Confetti container -->
+<div class="confetti-container" id="confettiContainer"></div>
+
+<!-- App -->
+<div class="app" id="app">
+
+  <!-- ── SCREEN 1: Character Select ── -->
+  <div class="screen active" id="screen-char">
+    <div class="screen-title">Choose Your Character</div>
+    <div class="screen-subtitle">Pick your star catcher to begin the mission</div>
+    <div class="char-grid" id="charGrid">
+      <div class="char-card c-explorer" data-char="explorer">
+        <div class="char-circle">🚀</div>
+        <div class="char-name">Explorer</div>
+        <div class="char-desc">Balanced &amp; agile</div>
+      </div>
+      <div class="char-card c-scout" data-char="scout">
+        <div class="char-circle">🛰️</div>
+        <div class="char-name">Scout</div>
+        <div class="char-desc">Quick reflexes</div>
+      </div>
+      <div class="char-card c-pilot" data-char="pilot">
+        <div class="char-circle">👨‍🚀</div>
+        <div class="char-name">Pilot</div>
+        <div class="char-desc">Precision aim</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btnStartGame" disabled>Start Game</button>
+  </div>
+
+  <!-- ── SCREEN 2: Level Select ── -->
+  <div class="screen" id="screen-level">
+    <div class="screen-title">Select a Level to Begin</div>
+    <div class="screen-subtitle" id="levelCharLabel"></div>
+    <div class="level-grid" id="levelGrid">
+      <div class="level-card lvl1" data-level="1">
+        <div class="level-planet">1</div>
+        <div class="level-name">Nebula Drift</div>
+        <div class="level-difficulty">Easy</div>
+      </div>
+      <div class="level-card lvl2" data-level="2">
+        <div class="level-planet">2</div>
+        <div class="level-name">Asteroid Field</div>
+        <div class="level-difficulty">Medium</div>
+      </div>
+      <div class="level-card lvl3" data-level="3">
+        <div class="level-planet">3</div>
+        <div class="level-name">Black Hole Rim</div>
+        <div class="level-difficulty">Hard</div>
+      </div>
+    </div>
+    <button class="btn btn-secondary" id="btnBackToChar">← Back</button>
+  </div>
+
+  <!-- ── SCREEN 3: Gameplay ── -->
+  <div class="screen" id="screen-game">
+    <div class="game-hud">
+      <span class="score-display">Score: <strong id="scoreText">0</strong> / 100</span>
+      <span class="char-badge" id="charBadge"></span>
+      <span class="timer-display timer-ok" id="timerText">⏱ 0:30</span>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar" style="width:0%"></div></div>
+    <div class="game-area" id="gameArea"></div>
+    <div class="game-controls">
+      <button class="btn btn-danger" id="btnLeave">Leave</button>
+    </div>
+  </div>
+
+  <!-- ── SCREEN 4: Win ── -->
+  <div class="screen result-screen win" id="screen-win">
+    <div class="result-icon">🏆</div>
+    <div class="result-title">Level Complete!</div>
+    <div class="result-score" id="winScore">0</div>
+    <div class="result-detail" id="winDetail"></div>
+    <div class="btn-group" id="winBtns">
+      <button class="btn btn-primary" id="btnPlayAgain">Play Again</button>
+      <button class="btn btn-success" id="btnNextLevel">Next Level →</button>
+    </div>
+  </div>
+
+  <!-- ── SCREEN 4b: Lose ── -->
+  <div class="screen result-screen lose" id="screen-lose">
+    <div class="result-icon">⏳</div>
+    <div class="result-title">Out of Time</div>
+    <div class="screen-subtitle" style="font-size:.95rem;margin-top:4px">Try Again!</div>
+    <div class="result-score" id="loseScore">0</div>
+    <div class="result-detail" id="loseDetail"></div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="btnRetry">Play Again</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STAR CATCHER — Game Logic
+// ═══════════════════════════════════════
+
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+// ── Generate starfield ──
+(function genStars(){
+  const container = $('#starfield');
+  const count = 120;
+  let html = '';
+  for(let i=0;i<count;i++){
+    const x = Math.random()*100;
+    const y = Math.random()*100;
+    const size = Math.random()*2 + 1;
+    const dur = Math.random()*3 + 2;
+    const delay = Math.random()*5;
+    html += `<div class="star" style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;--dur:${dur}s;--delay:${delay}s"></div>`;
+  }
+  container.innerHTML = html;
+})();
+
+// ── State ──
+let selectedChar = null;
+let selectedLevel = null;
+let score = 0;
+let timeLeft = 30;
+let timerInterval = null;
+let targetSpawnInterval = null;
+let gameActive = false;
+
+const LEVELS = [
+  { id:1, name:'Nebula Drift', diff:'Easy',   targetInterval:1800, targetLifetime:2200 },
+  { id:2, name:'Asteroid Field',diff:'Medium', targetInterval:1400, targetLifetime:2000 },
+  { id:3, name:'Black Hole Rim',diff:'Hard',   targetInterval:1000, targetLifetime:1800 },
+];
+
+const TARGET_TYPES = ['t-blue','t-green','t-pink','t-gold'];
+const TARGET_EMOJI = ['⭐','💎','🌟','✨','🔮','💫'];
+
+// ── Screen navigation ──
+function showScreen(id){
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  $(`#screen-${id}`).classList.add('active');
+}
+
+// ── SCREEN 1: Character Select ──
+$('#charGrid').addEventListener('click', e => {
+  const card = e.target.closest('.char-card');
+  if(!card) return;
+  $$('.char-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  selectedChar = card.dataset.char;
+  $('#btnStartGame').disabled = false;
+});
+
+$('#btnStartGame').addEventListener('click', () => {
+  if(!selectedChar) return;
+  const names = {explorer:'Explorer 🚀', scout:'Scout 🛰️', pilot:'Pilot 👨‍🚀'};
+  $('#levelCharLabel').textContent = `Playing as ${names[selectedChar]}`;
+  showScreen('level');
+});
+
+// ── SCREEN 2: Level Select ──
+$('#levelGrid').addEventListener('click', e => {
+  const card = e.target.closest('.level-card');
+  if(!card) return;
+  selectedLevel = parseInt(card.dataset.level);
+  startGame();
+});
+
+$('#btnBackToChar').addEventListener('click', () => {
+  showScreen('char');
+});
+
+// ── SCREEN 3: Gameplay ──
+function startGame(){
+  const level = LEVELS[selectedLevel-1];
+  score = 0;
+  timeLeft = 30;
+  gameActive = true;
+
+  updateScoreDisplay();
+  updateTimerDisplay();
+  $('#progressBar').style.width = '0%';
+
+  // Character badge
+  const charMap = {explorer:'Explorer',scout:'Scout',pilot:'Pilot'};
+  const colors = {explorer:'#42a5f5',scout:'#66bb6a',pilot:'#ef5350'};
+  $('#charBadge').innerHTML = `<span class="mini-circle" style="background:${colors[selectedChar]}"></span> Lv${selectedLevel} · ${charMap[selectedChar]}`;
+
+  // Clear game area
+  $('#gameArea').innerHTML = '';
+
+  showScreen('game');
+
+  // Timer
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if(!gameActive){clearInterval(timerInterval);return}
+    timeLeft--;
+    updateTimerDisplay();
+    if(timeLeft <= 0){
+      endGame(false);
+    }
+  }, 1000);
+
+  // Spawn targets
+  clearInterval(targetSpawnInterval);
+  spawnTarget(level);
+  targetSpawnInterval = setInterval(() => {
+    if(!gameActive){clearInterval(targetSpawnInterval);return}
+    spawnTarget(level);
+  }, level.targetInterval);
+}
+
+function spawnTarget(level){
+  const area = $('#gameArea');
+  const areaW = area.clientWidth;
+  const areaH = area.clientHeight;
+  if(areaW === 0 || areaH === 0) return;
+
+  const size = 52;
+  const x = Math.random() * (areaW - size - 10) + 5;
+  const y = Math.random() * (areaH - size - 10) + 5;
+  const type = TARGET_TYPES[Math.floor(Math.random()*TARGET_TYPES.length)];
+  const emoji = TARGET_EMOJI[Math.floor(Math.random()*TARGET_EMOJI.length)];
+
+  const el = document.createElement('div');
+  el.className = `target ${type}`;
+  el.style.left = x+'px';
+  el.style.top = y+'px';
+  el.textContent = emoji;
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    hitTarget(el, x, y);
+  });
+
+  area.appendChild(el);
+
+  // Auto-disappear after lifetime
+  const fadeStart = level.targetLifetime - 500;
+  if(fadeStart < 0) fadeStart = 500;
+  setTimeout(() => {
+    if(el.parentNode && !el.classList.contains('hit')){
+      el.classList.add('fading');
+    }
+  }, fadeStart);
+  setTimeout(() => {
+    if(el.parentNode && !el.classList.contains('hit')){
+      el.remove();
+    }
+  }, level.targetLifetime);
+}
+
+function hitTarget(el, x, y){
+  if(el.classList.contains('hit')) return;
+  el.classList.add('hit');
+  el.remove();
+
+  score += 10;
+  updateScoreDisplay();
+  sparkleBurst(x + 26, y + 26);
+  scorePop(x + 26, y + 26);
+
+  // Win check
+  if(score >= 100 && gameActive){
+    endGame(true);
+  }
+}
+
+function sparkleBurst(cx, cy){
+  const area = $('#gameArea');
+  const container = document.createElement('div');
+  container.className = 'sparkle-burst';
+  container.style.left = cx+'px';
+  container.style.top = cy+'px';
+
+  const colors = ['#ffd54f','#fff','#64b5f6','#81c784','#f48fb1'];
+  for(let i=0;i<12;i++){
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    const angle = (Math.PI*2/12)*i;
+    const dist = 25 + Math.random()*20;
+    s.style.setProperty('--sx', Math.cos(angle)*dist+'px');
+    s.style.setProperty('--sy', Math.sin(angle)*dist+'px');
+    s.style.background = colors[Math.floor(Math.random()*colors.length)];
+    s.style.width = (4+Math.random()*6)+'px';
+    s.style.height = (4+Math.random()*6)+'px';
+    s.style.animationDuration = (0.4+Math.random()*0.4)+'s';
+    container.appendChild(s);
+  }
+  area.appendChild(container);
+  setTimeout(() => container.remove(), 700);
+}
+
+function scorePop(cx, cy){
+  const area = $('#gameArea');
+  const el = document.createElement('div');
+  el.className = 'score-pop';
+  el.style.left = cx+'px';
+  el.style.top = cy+'px';
+  el.textContent = '+10';
+  area.appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+function updateScoreDisplay(){
+  $('#scoreText').textContent = score;
+  const pct = Math.min((score/100)*100, 100);
+  $('#progressBar').style.width = pct+'%';
+}
+
+function updateTimerDisplay(){
+  const mins = Math.floor(timeLeft/60);
+  const secs = timeLeft % 60;
+  const display = `${mins}:${secs.toString().padStart(2,'0')}`;
+  $('#timerText').textContent = '⏱ ' + display;
+
+  const el = $('#timerText');
+  el.className = 'timer-display';
+  if(timeLeft <= 5) el.classList.add('timer-danger');
+  else if(timeLeft <= 10) el.classList.add('timer-warn');
+  else el.classList.add('timer-ok');
+}
+
+function endGame(won){
+  gameActive = false;
+  clearInterval(timerInterval);
+  clearInterval(targetSpawnInterval);
+
+  if(won){
+    $('#winScore').textContent = score;
+    $('#winDetail').textContent = `Time remaining: ${timeLeft} seconds`;
+    // Show/hide Next Level button
+    const hasNext = selectedLevel < 3;
+    $('#btnNextLevel').style.display = hasNext ? '' : 'none';
+    showScreen('win');
+    launchConfetti();
+  } else {
+    $('#loseScore').textContent = score;
+    $('#loseDetail').textContent = score >= 50
+      ? `So close! You were ${100-score} points away.`
+      : `You reached ${score} points. Keep practicing!`;
+    showScreen('lose');
+  }
+}
+
+// ── Confetti ──
+function launchConfetti(){
+  const container = $('#confettiContainer');
+  const colors = ['#ffd54f','#64b5f6','#66bb6a','#f48fb1','#ab47bc','#ff7043','#42a5f5','#fff'];
+  let html = '';
+  for(let i=0;i<80;i++){
+    const color = colors[Math.floor(Math.random()*colors.length)];
+    const left = Math.random()*100;
+    const dur = 2 + Math.random()*3;
+    const delay = Math.random()*1.5;
+    const size = 6 + Math.random()*8;
+    html += `<div class="confetti-piece" style="left:${left}%;background:${color};width:${size}px;height:${size*1.5}px;--fall-dur:${dur}s;--fall-delay:${delay}s"></div>`;
+  }
+  container.innerHTML = html;
+  setTimeout(() => container.innerHTML = '', 5000);
+}
+
+// ── SCREEN 4: Win actions ──
+$('#btnPlayAgain').addEventListener('click', () => {
+  startGame();
+});
+$('#btnRetry').addEventListener('click', () => {
+  startGame();
+});
+$('#btnNextLevel').addEventListener('click', () => {
+  if(selectedLevel < 3){
+    selectedLevel++;
+    startGame();
+  }
+});
+
+// ── Leave button on gameplay ──
+$('#btnLeave').addEventListener('click', () => {
+  gameActive = false;
+  clearInterval(timerInterval);
+  clearInterval(targetSpawnInterval);
+  showScreen('level');
+});
+</script>
+
+</body>
+</html>
