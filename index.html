@@ -90,20 +90,21 @@ body{
   background:rgba(66,165,245,.1);
   box-shadow:0 0 24px rgba(66,165,245,.25);
 }
-.char-circle{
-  width:64px;height:64px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  font-size:28px;transition:transform .25s;
+.char-avatar{
+  width:100px;height:100px;border-radius:50%;
+  object-fit:cover;object-position:center top;
+  border:3px solid rgba(255,255,255,.15);
+  transition:all .25s;
+  background:rgba(255,255,255,.03);
 }
-.char-card.selected .char-circle{transform:scale(1.08)}
+.char-card.selected .char-avatar{
+  border-color:#42a5f5;
+  box-shadow:0 0 24px rgba(66,165,245,.35);
+  transform:scale(1.06);
+}
 .char-name{font-weight:600;font-size:.95rem;color:#d0d9e6}
 .char-card.selected .char-name{color:#90caf9}
 .char-desc{font-size:.72rem;color:#6b7d95;text-align:center;max-width:100px}
-
-/* Character colors */
-.c-explorer .char-circle{background:linear-gradient(135deg,#42a5f5,#1e88e5);box-shadow:0 0 20px rgba(66,165,245,.4)}
-.c-scout   .char-circle{background:linear-gradient(135deg,#66bb6a,#43a047);box-shadow:0 0 20px rgba(102,187,106,.4)}
-.c-pilot   .char-circle{background:linear-gradient(135deg,#ef5350,#e53935);box-shadow:0 0 20px rgba(239,83,80,.4)}
 
 /* ── Buttons ── */
 .btn{
@@ -197,34 +198,33 @@ body{
 }
 .target{
   position:absolute;
-  width:52px;height:52px;
-  border-radius:50%;
-  cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  font-size:22px;
-  animation: targetAppear .3s ease-out;
-  transition:transform .1s;
+  width:56px;height:56px;
+  cursor:crosshair;
+  background:url('target-crosshair.jpg') center/contain no-repeat;
+  animation:targetAppear .3s ease-out;
+  transition:transform .1s,opacity .3s;
   z-index:2;
+  filter:drop-shadow(0 0 8px rgba(255,80,80,.6));
 }
-.target:hover{transform:scale(1.15)}
-.target:active{transform:scale(.9)}
+.target:hover{transform:scale(1.2);filter:drop-shadow(0 0 16px rgba(255,80,80,.9))}
+.target:active{transform:scale(.85)}
 @keyframes targetAppear{
-  from{transform:scale(0);opacity:0}
-  to{transform:scale(1);opacity:1}
+  from{transform:scale(0) rotate(90deg);opacity:0}
+  to{transform:scale(1) rotate(0);opacity:1}
 }
 .target.fading{
   animation:targetFade .5s ease-in forwards;
 }
 @keyframes targetFade{
   from{opacity:1;transform:scale(1)}
-  to{opacity:0;transform:scale(.3)}
+  to{opacity:0;transform:scale(.3) rotate(180deg)}
 }
 
-/* Glowing target variants */
-.t-blue{background:radial-gradient(circle,#64b5f6,#1976d2);box-shadow:0 0 24px rgba(100,180,246,.6)}
-.t-green{background:radial-gradient(circle,#81c784,#388e3c);box-shadow:0 0 24px rgba(129,199,132,.6)}
-.t-pink{background:radial-gradient(circle,#f48fb1,#c2185b);box-shadow:0 0 24px rgba(244,143,177,.6)}
-.t-gold{background:radial-gradient(circle,#ffd54f,#f57f17);box-shadow:0 0 24px rgba(255,213,79,.6)}
+/* Glowing target color tints */
+.t-blue{filter:drop-shadow(0 0 10px rgba(100,180,246,.7))}
+.t-green{filter:drop-shadow(0 0 10px rgba(129,199,132,.7))}
+.t-pink{filter:drop-shadow(0 0 10px rgba(244,143,177,.7))}
+.t-gold{filter:drop-shadow(0 0 10px rgba(255,213,79,.7))}
 
 /* Sparkle burst */
 .sparkle-burst{
@@ -323,12 +323,12 @@ body{
   .app{padding:24px 16px 20px}
   .char-grid{gap:10px}
   .char-card{padding:12px 14px}
-  .char-circle{width:48px;height:48px;font-size:22px}
+  .char-avatar{width:72px;height:72px}
   .level-grid{gap:12px}
   .level-card{padding:14px 18px}
   .level-planet{width:60px;height:60px;font-size:18px}
   .game-area{height:220px}
-  .target{width:42px;height:42px;font-size:18px}
+  .target{width:46px;height:46px}
 }
 </style>
 </head>
@@ -350,17 +350,17 @@ body{
     <div class="screen-subtitle">Pick your star catcher to begin the mission</div>
     <div class="char-grid" id="charGrid">
       <div class="char-card c-explorer" data-char="explorer">
-        <div class="char-circle">🚀</div>
+        <img class="char-avatar" src="char-explorer.jpg" alt="Explorer">
         <div class="char-name">Explorer</div>
         <div class="char-desc">Balanced &amp; agile</div>
       </div>
       <div class="char-card c-scout" data-char="scout">
-        <div class="char-circle">🛰️</div>
+        <img class="char-avatar" src="char-scout.png" alt="Scout">
         <div class="char-name">Scout</div>
         <div class="char-desc">Quick reflexes</div>
       </div>
       <div class="char-card c-pilot" data-char="pilot">
-        <div class="char-circle">👨‍🚀</div>
+        <img class="char-avatar" src="char-pilot.png" alt="Pilot">
         <div class="char-name">Pilot</div>
         <div class="char-desc">Precision aim</div>
       </div>
@@ -472,7 +472,6 @@ const LEVELS = [
 ];
 
 const TARGET_TYPES = ['t-blue','t-green','t-pink','t-gold'];
-const TARGET_EMOJI = ['⭐','💎','🌟','✨','🔮','💫'];
 
 // ── Screen navigation ──
 function showScreen(id){
@@ -523,7 +522,8 @@ function startGame(){
   // Character badge
   const charMap = {explorer:'Explorer',scout:'Scout',pilot:'Pilot'};
   const colors = {explorer:'#42a5f5',scout:'#66bb6a',pilot:'#ef5350'};
-  $('#charBadge').innerHTML = `<span class="mini-circle" style="background:${colors[selectedChar]}"></span> Lv${selectedLevel} · ${charMap[selectedChar]}`;
+  const charImgs = {explorer:'char-explorer.jpg',scout:'char-scout.png',pilot:'char-pilot.png'};
+  $('#charBadge').innerHTML = `<img class="mini-circle" src="${charImgs[selectedChar]}" style="width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle"> Lv${selectedLevel} · ${charMap[selectedChar]}`;
 
   // Clear game area
   $('#gameArea').innerHTML = '';
@@ -560,13 +560,11 @@ function spawnTarget(level){
   const x = Math.random() * (areaW - size - 10) + 5;
   const y = Math.random() * (areaH - size - 10) + 5;
   const type = TARGET_TYPES[Math.floor(Math.random()*TARGET_TYPES.length)];
-  const emoji = TARGET_EMOJI[Math.floor(Math.random()*TARGET_EMOJI.length)];
 
   const el = document.createElement('div');
   el.className = `target ${type}`;
   el.style.left = x+'px';
   el.style.top = y+'px';
-  el.textContent = emoji;
   el.addEventListener('click', e => {
     e.stopPropagation();
     hitTarget(el, x, y);
